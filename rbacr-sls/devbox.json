@@ -26,7 +26,6 @@
       "check": "npm run check",
       "build": "npm run build",
       "deploy": "npm run deploy",
-      "release-rc": "bash scripts/release-rc.sh",
       "release-ga": "bash scripts/release-ga.sh",
       "certs": "bash scripts/local-certs.sh"
     }

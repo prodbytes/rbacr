@@ -44,6 +44,6 @@ The [Containerfile](.devcontainer/Containerfile) keeps the Microsoft
    nixpkgs, which takes a few minutes; after that the environment is instant.
 5. Then [scripts/local-env.sh](rbacr-sls/scripts/local-env.sh) writes `.env` from the
    `RBACR_LOCAL_*` Codespaces secrets (`RBACR_LOCAL_<NAME>` becomes
-   `RBACR_<NAME>`), unless `.env` already exists. The GA and RC tenants
-   have their own `RBACR_GA_*` and `RBACR_RC_*` repository settings, used by
-   the deploy workflows ([infra/README.md](rbacr-sls/infra/README.md#one-time-setup)).
+   `RBACR_<NAME>`), unless `.env` already exists. Production (the GA
+   tenant) has its own `RBACR_GA_*` repository settings, used by the deploy
+   workflow ([infra/README.md](rbacr-sls/infra/README.md#one-time-setup)).

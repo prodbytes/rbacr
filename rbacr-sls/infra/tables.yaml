@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  rbacr-tables (and rbacr-rc-tables): the DynamoDB tables of a stage. The
+  rbacr-tables: the DynamoDB tables of rbacr (rbacr.nu01.com). The
   main table holds all rbacr data (systems, roles, grants, vouchers, API
   tokens) and never deletes anything (SPEC L1); <name>-sessions holds the
   sign-in sessions, purged by TTL a retention period after they expire
@@ -14,7 +14,7 @@ Parameters:
   TableName:
     Type: String
     AllowedPattern: '[a-zA-Z0-9_.-]{3,255}'
-    Description: rbacr for prod, rbacr-rc for the release candidate
+    Description: The main table's name, rbacr (scripts/deploy.sh); the sessions table is <name>-sessions
 
 Resources:
   Table:

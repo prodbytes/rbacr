@@ -102,9 +102,6 @@ class RbacrClient {
   /// https://rbacr.nu01.com
   static final Uri production = Uri.parse('https://rbacr.nu01.com');
 
-  /// https://rc.rbacr.nu01.com, the release candidate.
-  static final Uri releaseCandidate = Uri.parse('https://rc.rbacr.nu01.com');
-
   /// http://localhost:8686, rbacr-sls's local container (its Containerfile),
   /// for development; usually set as `RBACR_URL` instead.
   static final Uri local = Uri.parse('http://localhost:8686');
