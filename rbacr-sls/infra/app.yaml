@@ -2,11 +2,10 @@ AWSTemplateFormatVersion: '2010-09-09'
 # Fn::ForEach (one e-mail subscription per HealthNotificationEmails address).
 Transform: AWS::LanguageExtensions
 Description: >
-  rbacr (and rbacr-rc): the role manager at https://rbacr.nu01.com (or
-  https://rc.rbacr.nu01.com). One Lambda (the SvelteKit app, lambda.js)
-  using the stage's DynamoDB table (infra/tables.yaml), behind a function
-  URL, fronted by CloudFront with an ACM certificate validated in the
-  nu01.com zone. The DNS aliases (rbacr.nu01.com, rc.rbacr.nu01.com) belong
+  rbacr: the role manager at https://rbacr.nu01.com. One Lambda (the
+  SvelteKit app, lambda.js) using the DynamoDB tables (infra/tables.yaml),
+  behind a function URL, fronted by CloudFront with an ACM certificate
+  validated in the nu01.com zone. The DNS aliases (rbacr.nu01.com) belong
   to the nu01-dns stack in the nu01 repository, not here. CloudFront adds a secret header (from SSM
   Parameter Store) that the app requires, so the function URL is useless
   when called directly. Alarms on function errors and throttles e-mail
@@ -35,7 +34,7 @@ Parameters:
       scripts/deploy.sh passes it.
   CodeBucket:
     Type: String
-    Description: The rbacr(-rc)-artifacts stack's bucket
+    Description: The rbacr-artifacts stack's bucket
   CodeKey:
     Type: String
     Description: The Lambda zip's key in CodeBucket (scripts/package-lambda.sh)
@@ -48,8 +47,8 @@ Parameters:
     Description: >
       Name of the SSM String parameter holding the header value CloudFront
       sends and the app requires (RBACR_ORIGIN_SECRET):
-      /rbacr/<stage>/origin-secret. scripts/deploy.sh passes it, and creates
-      the parameter on a stage's first deploy.
+      /rbacr/prod/origin-secret. scripts/deploy.sh passes it, and creates
+      the parameter on the first deploy.
   RootList:
     Type: String
     Default: '@nu01.com'
@@ -110,19 +109,19 @@ Parameters:
       it gets notifications.
   TableName:
     Type: String
-    Description: The stage's DynamoDB table (the rbacr(-rc)-tables stack, infra/tables.yaml)
+    Description: The main DynamoDB table (the rbacr-tables stack, infra/tables.yaml)
   TableArn:
     Type: String
     Description: Its ARN
   SessionsTableName:
     Type: String
-    Description: The stage's sessions table (the same stack)
+    Description: The sessions table (the same stack)
   SessionsTableArn:
     Type: String
     Description: Its ARN
   AssetsBucketName:
     Type: String
-    Description: The stage's client assets bucket (the rbacr(-rc)-artifacts stack, infra/artifacts.yaml)
+    Description: The client assets bucket (the rbacr-artifacts stack, infra/artifacts.yaml)
   AssetsBucketArn:
     Type: String
     Description: Its ARN
@@ -183,7 +182,7 @@ Resources:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
                 Resource: !Sub ${LogGroup.Arn}
-        # The stage's tables and the main one's index; nothing else.
+        # The tables and the main one's index; nothing else.
         - PolicyName: dynamodb
           PolicyDocument:
             Version: '2012-10-17'
@@ -408,7 +407,7 @@ Resources:
   # 429), plus AWS's known-bad-inputs rules. The common rule set only
   # counts for now: watch its metrics before letting it block.
   # No DNS records here: the nu01-dns stack (nu01 repository) owns the
-  # A/AAAA aliases for rbacr.nu01.com and rc.rbacr.nu01.com in nu01.com.
+  # A/AAAA aliases for rbacr.nu01.com in nu01.com.
 
   # The alarms' e-mail topic. (Its name predates the move of the /health
   # check to the central nu01-monitor stack; renaming it would replace it
@@ -441,7 +440,7 @@ Resources:
       RetentionInDays: 30
 
   # Lets the log delivery service write into it: an account-level policy
-  # (ten per region at most; this stage uses one).
+  # (ten per region at most; rbacr uses one).
   EdgeLogPolicy:
     Type: AWS::Logs::ResourcePolicy
     Properties:

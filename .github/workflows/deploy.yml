@@ -55,7 +55,6 @@ jobs:
 
       - name: Deploy ${{ github.ref_name }}
         env:
-          STAGE: prod
           TAG: ${{ github.ref_name }}
           # This tenant's settings: RBACR_GA_<NAME> becomes RBACR_<NAME>.
           RBACR_ROOT_LIST: ${{ vars.RBACR_GA_ROOT_LIST }}

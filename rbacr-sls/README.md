@@ -118,22 +118,22 @@ Google sign-in, put the OAuth web client's id and secret in `.env`. Add
 `https://local.rbacr.nu01.com:8444/login/google/callback` to the client's
 redirect URIs, and sign in through that HTTPS URL.
 
-Devbox scripts: `devbox run dev | test | check | build | certs | release-rc | release-ga | deploy`.
+Devbox scripts: `devbox run dev | test | check | build | certs | release-ga | deploy`.
 
 ## Configuration
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
-| `RBACR_DYNAMODB_TABLE` | yes | The DynamoDB table holding all data. Locally `rbacr` on DynamoDB Local; in AWS the stage's table (`rbacr`, `rbacr-rc`) |
-| `RBACR_DYNAMODB_SESSIONS_TABLE` | no | The table holding sign-in sessions (default `<RBACR_DYNAMODB_TABLE>-sessions`; in AWS `rbacr-sessions`, `rbacr-rc-sessions`) |
+| `RBACR_DYNAMODB_TABLE` | yes | The DynamoDB table holding all data. Locally `rbacr` on DynamoDB Local; in AWS `rbacr` |
+| `RBACR_DYNAMODB_SESSIONS_TABLE` | no | The table holding sign-in sessions (default `<RBACR_DYNAMODB_TABLE>-sessions`; in AWS `rbacr-sessions`) |
 | `RBACR_SESSION_RETENTION_DAYS` | no | Days a session record is kept after it expires before DynamoDB's TTL purges it (default 365). In AWS, set it for `scripts/deploy.sh` (the stack's `SessionRetentionDays`). |
 | `RBACR_DYNAMODB_ENDPOINT` | no | DynamoDB Local's URL in development (process-compose sets `http://127.0.0.1:8642`); the app creates the tables there |
 | `RBACR_BOOTSTRAP_TOKEN` / `RBACR_BOOTSTRAP_EMAIL` | no | Local only (needs `RBACR_DYNAMODB_ENDPOINT`): a fixed API token (`rbacr_` + 32 or more base64url characters) made live for that address, see [Local rbacr for your app](#local-rbacr-for-your-app) |
 | `RBACR_ROOT_LIST` | no | Comma-separated root addresses and/or domains, e.g. `ana@example.com, @example.org`: the only way to be a root. An invalid entry stops the app from starting. In AWS it defaults to `@nu01.com`. |
 | `RBACR_GOOGLE_CLIENT_ID` / `RBACR_GOOGLE_CLIENT_SECRET` | for sign-in | Google OAuth web client |
-| `RBACR_GOOGLE_AUDIENCES` | no | Comma-separated Google OAuth client ids whose users' ID tokens `/api` accepts on its self-service routes; empty turns it off. See [Apps calling rbacr as their users](#apps-calling-rbacr-as-their-users). In AWS, the `RBACR_GA_GOOGLE_AUDIENCES` / `RBACR_RC_GOOGLE_AUDIENCES` repository variables. |
-| `RBACR_TRUSTED_ISSUERS` | no | OIDC issuers besides Google whose ID tokens `/api` accepts on its self-service routes: a JSON array of `{"issuer", "jwks", "audiences"}`; empty means none, an invalid value stops the app. See [Apps with their own ID tokens](#apps-with-their-own-id-tokens). In AWS, the `RBACR_GA_TRUSTED_ISSUERS` / `RBACR_RC_TRUSTED_ISSUERS` repository variables. |
-| `RBACR_CORS_ORIGINS` | no | Comma-separated web origins (exact, e.g. `https://app.example.com`) allowed to call `/api` from the browser; empty: no CORS. In AWS, `RBACR_GA_CORS_ORIGINS` / `RBACR_RC_CORS_ORIGINS`. |
+| `RBACR_GOOGLE_AUDIENCES` | no | Comma-separated Google OAuth client ids whose users' ID tokens `/api` accepts on its self-service routes; empty turns it off. See [Apps calling rbacr as their users](#apps-calling-rbacr-as-their-users). In AWS, the `RBACR_GA_GOOGLE_AUDIENCES` repository variable. |
+| `RBACR_TRUSTED_ISSUERS` | no | OIDC issuers besides Google whose ID tokens `/api` accepts on its self-service routes: a JSON array of `{"issuer", "jwks", "audiences"}`; empty means none, an invalid value stops the app. See [Apps with their own ID tokens](#apps-with-their-own-id-tokens). In AWS, the `RBACR_GA_TRUSTED_ISSUERS` repository variable. |
+| `RBACR_CORS_ORIGINS` | no | Comma-separated web origins (exact, e.g. `https://app.example.com`) allowed to call `/api` from the browser; empty: no CORS. In AWS, `RBACR_GA_CORS_ORIGINS`. |
 | `RBACR_PUBLIC_ORIGIN` | no | The origin users browse, used for the Google redirect URI (default: the request's origin) |
 | `RBACR_ORIGIN_SECRET` | no | When set, every request must carry it in `x-rbacr-origin-secret`. In AWS, CloudFront adds it, so the Lambda URL can't be called directly. |
 | `RBACR_VERSION` | no | The release version, reported by `/health` (default `dev`) |
@@ -302,8 +302,8 @@ someone who leaves the root list stops being able to ask about others.
 
 ### 3. Ask about roles
 
-All calls go to `https://rbacr.nu01.com/api/…` (RC:
-`https://rc.rbacr.nu01.com`) with `Authorization: Bearer rbacr_…`. Role
+All calls go to `https://rbacr.nu01.com/api/…` with
+`Authorization: Bearer rbacr_…`. Role
 queries are `POST` with a JSON body, so e-mail addresses stay out of URLs
 and access logs.
 
@@ -403,9 +403,8 @@ was issued to one of the app's OAuth clients (SPEC I2).
 [rbacr-flutter](../rbacr-flutter/README.md#your-users-google-id-token)
 takes the ID token from its `tokenProvider`.
 
-To let an app do this, a root adds to the stage's settings (the
-`RBACR_GA_*` / `RBACR_RC_*` repository variables, then a deploy; locally,
-`.env`):
+To let an app do this, a root adds to rbacr's settings (the `RBACR_GA_*`
+repository variables, then a deploy; locally, `.env`):
 
 1. **Its Google OAuth client ids** to `RBACR_GOOGLE_AUDIENCES`,
    comma-separated. On Android and iOS, Google Sign-In issues the ID token
@@ -422,8 +421,8 @@ To let an app do this, a root adds to the stage's settings (the
    (SPEC H3, H4). Native apps don't need it.
 
 ```bash
-gh variable set RBACR_RC_GOOGLE_AUDIENCES --body "<web client id>,<android client id>,<ios client id>"
-gh variable set RBACR_RC_CORS_ORIGINS --body "https://rc.presence.nu01.com,http://localhost:8080"
+gh variable set RBACR_GA_GOOGLE_AUDIENCES --body "<web client id>,<android client id>,<ios client id>"
+gh variable set RBACR_GA_CORS_ORIGINS --body "https://presence.nu01.com"
 ```
 
 #### Apps with their own ID tokens
@@ -453,14 +452,13 @@ rbacr picks the issuer by the token's `iss` and checks everything against
 that issuer only; tokens of unlisted issuers are refused. A listed issuer
 vouches for its users' e-mail addresses, so list only issuers you run,
 and limit each to its app's own systems. Its web origins still go in
-`RBACR_CORS_ORIGINS`. For Presence's RC and production:
+`RBACR_CORS_ORIGINS`. For Presence's production:
 
 ```bash
-gh variable set RBACR_RC_TRUSTED_ISSUERS --body '[{"issuer":"https://rc.presence.nu01.com/api/auth","jwks":"https://rc.presence.nu01.com/api/auth/.well-known/jwks.json","audiences":["presence"],"systems":["presence"]}]'
 gh variable set RBACR_GA_TRUSTED_ISSUERS --body '[{"issuer":"https://presence.nu01.com/api/auth","jwks":"https://presence.nu01.com/api/auth/.well-known/jwks.json","audiences":["presence"],"systems":["presence"]}]'
 ```
 
-The next deploy of that stage (an RC or GA release) passes it to the app.
+The next deploy (a GA release) passes it to the app.
 
 ### The two interfaces
 
@@ -507,8 +505,7 @@ Q1-Q5):
    Payments shows which), create a **restricted key** (Developers → API
    keys) with *Read* on Customers and Subscriptions and nothing else.
 2. Add a **webhook endpoint** (Developers → Webhooks):
-   `https://rbacr.nu01.com/webhooks/stripe` (RC:
-   `https://rc.rbacr.nu01.com/webhooks/stripe`), with the events
+   `https://rbacr.nu01.com/webhooks/stripe`, with the events
    `customer.subscription.created`, `.updated`, `.deleted`, `.paused` and
    `.resumed`. Copy its signing secret.
 3. Store both as GitHub secrets, then deploy:
@@ -518,8 +515,7 @@ Q1-Q5):
    gh secret set RBACR_GA_STRIPE_WEBHOOK_SECRET   # whsec_…
    ```
 
-   (`RBACR_RC_STRIPE_*` for RC; for manual deploys, the `RBACR_STRIPE_*`
-   lines in `.env.prod`.)
+   (For manual deploys, the `RBACR_STRIPE_*` lines in `.env.prod`.)
 4. On each system's page, choose the role subscribers hold under
    **Substack subscribers** (or `PATCH /api/systems/:id` with
    `{ "subscriberRole": "premium" }`). Systems set to none grant nothing.
@@ -561,28 +557,26 @@ must be on `RBACR_ROOT_LIST`. With `RBACR_ROOT_LIST=@nu01.com`, run it as
 
 ## Releases and deployment
 
-https://rbacr.nu01.com (production) and https://rc.rbacr.nu01.com (release
-candidate) run on AWS. One Lambda serves the SvelteKit app through
+https://rbacr.nu01.com (production, the only stage) runs on AWS. One
+Lambda serves the SvelteKit app through
 [lambda.js](lambda.js), behind CloudFront, with an ACM certificate
 validated in the `nu01.com` Route 53 zone; the app's content-hashed
 scripts and stylesheets come from an S3 bucket, so they never reach the
 function (SPEC H6). All of it is defined as
 CloudFormation in [infra/](infra/README.md). The DNS records (the
-`rbacr.nu01.com` and `rc.rbacr.nu01.com` aliases, `local.rbacr.nu01.com`,
+`rbacr.nu01.com` aliases, `local.rbacr.nu01.com`,
 the CAA record) live in the nu01 repository (stacks `nu01-route53-zone` and
 `nu01-dns`); the `rbacr.nu01.com` subzone is retired
 ([infra/README.md](infra/README.md#zone-merge-one-time)).
 
 ```bash
-bash scripts/release-rc.sh   # tag X.Y.Z-RC → release (prerelease) + deploy to rc.rbacr.nu01.com
 bash scripts/release-ga.sh   # tag X.Y.Z-GA (main only) → release + deploy to rbacr.nu01.com
 ```
 
-The tags trigger the [Release](../.github/workflows/release.yml),
-[Deploy RC](../.github/workflows/deploy-rc.yml) and
-[Deploy](../.github/workflows/deploy.yml) workflows. They deploy through
-GitHub's OIDC with no stored AWS keys, and each finishes by checking that
-the live site serves the tagged version. X.Y come from
+The tag triggers the [Release](../.github/workflows/release.yml) and
+[Deploy](../.github/workflows/deploy.yml) workflows. Deploy goes through
+GitHub's OIDC with no stored AWS keys, and finishes by checking that the
+live site serves the tagged version. X.Y come from
 [version.X.txt](version.X.txt) and [version.Y.txt](version.Y.txt). The
 one-time AWS, GitHub and Google setup is in
 [infra/README.md](infra/README.md#one-time-setup).
@@ -609,7 +603,7 @@ Containerfile, container/       the dev server image for app development (adapte
 infra/                          CloudFormation: deploy roles, artifacts, tables, app
 floci/                          local CloudFront (HTTPS) on Floci
 scripts/                        release, deploy, packaging, dev server image, local certs, health check
-../.github/workflows/           Release, Deploy RC, Deploy (at the repository root)
+../.github/workflows/           Release, Deploy (at the repository root)
 tests/                          Lambda smoke test and end-to-end suite
 ```
 

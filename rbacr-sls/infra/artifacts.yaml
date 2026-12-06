@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  rbacr-artifacts (and rbacr-rc-artifacts): two private buckets. One holds
+  rbacr-artifacts: two private buckets. One holds
   the Lambda code zips scripts/deploy.sh uploads (old zips expire after 90
   days); the other holds the app's content-hashed client assets
   (/_app/immutable/*), which CloudFront serves straight from it (the app

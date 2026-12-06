@@ -14,7 +14,7 @@ process.env.RBACR_GOOGLE_CLIENT_SECRET = 'test-client-secret';
 process.env.RBACR_DEV_LOGIN = '1'; // must be ignored by production builds
 process.env.RBACR_PUBLIC_ORIGIN = 'https://rbacr.example.com';
 process.env.RBACR_ORIGIN_SECRET = 'test-origin-secret';
-process.env.RBACR_VERSION = '1.2.3-RC';
+process.env.RBACR_VERSION = '1.2.3-GA';
 process.env.RBACR_STRIPE_WEBHOOK_SECRET = 'whsec_test';
 process.env.RBACR_STRIPE_API_KEY = 'rk_test_unused';
 process.env.RBACR_GOOGLE_AUDIENCES = 'app-web.apps.googleusercontent.com,app-android.apps.googleusercontent.com';
@@ -95,7 +95,7 @@ describe('lambda handler', () => {
 		const res = await invoke('/health');
 		assert.equal(res.statusCode, 200);
 		assert.equal(res.headers['cache-control'], 'no-store');
-		assert.deepEqual(JSON.parse(res.body), { ok: true, version: '1.2.3-RC', checks: { google: 'ok' } });
+		assert.deepEqual(JSON.parse(res.body), { ok: true, version: '1.2.3-GA', checks: { google: 'ok' } });
 	});
 
 	it('refuses requests that bypass CloudFront', async () => {

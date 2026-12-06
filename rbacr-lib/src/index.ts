@@ -5,7 +5,6 @@
 
 /** rbacr's sites. */
 export const RBACR_PRODUCTION = 'https://rbacr.nu01.com';
-export const RBACR_RELEASE_CANDIDATE = 'https://rc.rbacr.nu01.com';
 export const RBACR_LOCAL = 'http://localhost:8686';
 
 export interface RbacrOptions {

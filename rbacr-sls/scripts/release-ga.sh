@@ -5,4 +5,4 @@
 # https://rbacr.nu01.com. DRY_RUN=1 only prints the tag. See
 # scripts/tag-release.sh.
 set -euo pipefail
-exec bash "$(dirname "$0")/tag-release.sh" GA
+exec bash "$(dirname "$0")/tag-release.sh"

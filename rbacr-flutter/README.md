@@ -37,7 +37,7 @@ your app and an unreviewed change.
 import 'package:rbacr/rbacr.dart';
 
 final rbacr = RbacrClient(
-  // RBACR_URL, else https://rbacr.nu01.com; RbacrClient.releaseCandidate for RC.
+  // RBACR_URL, else https://rbacr.nu01.com.
   tokenProvider: () => secureStorage.read('rbacr_token'),
 );
 

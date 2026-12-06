@@ -1,10 +1,9 @@
 # Builds and tests rbacr, packages the Lambda zip (scripts/package-lambda.sh)
 # and publishes it as a GitHub release.
 #
-# - Tag pushes matching *RC* (e.g. 0.1.202610041200-RC) release that tag as
-#   a prerelease; *GA tags (e.g. 0.1.202610041200-GA) as the latest full
-#   release. scripts/release-rc.sh and scripts/release-ga.sh push them. The
-#   Deploy RC and Deploy workflows run on the same tags.
+# - Tag pushes matching *GA (e.g. 0.1.202610041200-GA) release that tag as
+#   the latest full release. scripts/release-ga.sh pushes them. The Deploy
+#   workflow runs on the same tags.
 # - Manual dispatch releases the chosen tag, creating it on the dispatched
 #   commit if it doesn't exist yet.
 # - Pull requests that change the app or its build only build and test (no
@@ -14,7 +13,6 @@ name: Release
 on:
   push:
     tags:
-      - "*RC*"
       - "*GA"
   workflow_dispatch:
     inputs:
@@ -93,7 +91,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Release tag: $tag"
 
-      # A tag that carries X.Y.Z (e.g. 0.1.202610041200-RC) keeps its Z, and
+      # A tag that carries X.Y.Z (e.g. 0.1.202610041200-GA) keeps its Z, and
       # its X.Y must match the version files; any other build gets Z from
       # the current time.
       - id: version
@@ -166,7 +164,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
-          PRERELEASE: ${{ (github.event_name == 'push' && !endsWith(github.ref_name, 'GA')) || (github.event_name != 'push' && inputs.prerelease) }}
+          # Tag pushes are *GA, full releases; a manual run chooses.
+          PRERELEASE: ${{ github.event_name != 'push' && inputs.prerelease }}
         run: |
           ls -l dist
           title="rbacr-$TAG"

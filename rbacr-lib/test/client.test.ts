@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as lib from '../src/index.js';
 import { RbacrClient, RbacrError } from '../src/index.js';
 
 interface Asked {
@@ -24,6 +25,12 @@ function fake(answers: Record<string, (body: any) => [number, unknown]>) {
 }
 
 describe('rbacr-lib', () => {
+  it('names two sites: production and this machine (no release candidate)', () => {
+    expect(lib.RBACR_PRODUCTION).toBe('https://rbacr.nu01.com');
+    expect(lib.RBACR_LOCAL).toBe('http://localhost:8686');
+    expect(Object.keys(lib).filter((name) => name.startsWith('RBACR_')).sort()).toEqual(['RBACR_LOCAL', 'RBACR_PRODUCTION']);
+  });
+
   it('takes RBACR_URL and RBACR_TOKEN, refuses plain http but for localhost', async () => {
     const { asked, fetchFn } = fake({ 'GET /api/me': () => [200, { email: 'a@example.com', root: false, globalRoles: [], roles: {} }] });
     process.env.RBACR_URL = 'https://rbacr.example.com/';

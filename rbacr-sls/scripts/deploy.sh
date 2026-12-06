@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# Deploys rbacr to production, https://rbacr.nu01.com, or with STAGE=rc to
-# the release candidate, https://rc.rbacr.nu01.com (its own stacks, rbacr-rc*):
+# Deploys rbacr to production, https://rbacr.nu01.com, its only stage:
 #   1. builds the app and packages the Lambda zip (scripts/package-lambda.sh,
 #      which smoke-tests it)
 #   2. deploys the artifacts buckets (infra/artifacts.yaml, stack
-#      rbacr[-rc]-artifacts) and uploads the zip and the client assets
+#      rbacr-artifacts) and uploads the zip and the client assets
 #      (build/client/_app/immutable, which CloudFront serves from the
 #      assets bucket, never from the function), and the DynamoDB tables
-#      (infra/tables.yaml, stack rbacr[-rc]-tables, tables rbacr[-rc] and
-#      rbacr[-rc]-sessions)
-#   3. deploys the app (infra/app.yaml, stack rbacr[-rc]: certificate,
+#      (infra/tables.yaml, stack rbacr-tables, tables rbacr and
+#      rbacr-sessions)
+#   3. deploys the app (infra/app.yaml, stack rbacr: certificate,
 #      validated in the nu01.com zone, Lambda + function URL, CloudFront, and
 #      the function alarms with their e-mail topic; the DNS aliases belong to
 #      the nu01-dns stack in the nu01 repository), with the origin secret
-#      from the SSM parameter /rbacr/<stage>/origin-secret (created here on a stage's first deploy)
+#      from the SSM parameter /rbacr/prod/origin-secret (created here on the first deploy)
 #   4. smoke-tests the live site: /health must be healthy and report this
 #      version, / must be the sign-in page, /api/me must refuse anonymous
 #      calls and unknown tokens (401; the latter is looked up in DynamoDB),
@@ -21,22 +20,20 @@
 #      must come from the assets bucket (through CloudFront), and the
 #      function URL must refuse direct calls (403)
 #
-# Run by .github/workflows/deploy.yml (*GA tags) and deploy-rc.yml (*RC*
-# tags), or by hand with admin credentials. Needs the AWS CLI, Node, zip and
-# curl (all in devbox). Settings, from the environment, falling back to the
-# git-ignored .env.$STAGE (e.g. .env.prod) for manual deploys; never from
-# .env, which holds local development values:
-#   TAG           the release tag, X.Y.Z-GA / X.Y.Z-RC: its X.Y must match
+# Run by .github/workflows/deploy.yml (*GA tags), or by hand with admin
+# credentials. Needs the AWS CLI, Node, zip and curl (all in devbox).
+# Settings, from the environment, falling back to the git-ignored .env.prod
+# for manual deploys; never from .env, which holds local development values:
+#   TAG           the release tag, X.Y.Z-GA: its X.Y must match
 #                 the version files and its Z becomes the version's Z
 #                 (default: none, so Z is the current time)
-#   STAGE         prod (default) or rc
 #   AWS_REGION    must be us-east-1 (CloudFront certificates live there)
 #   SKIP_BUILD    1 to deploy an existing dist/rbacr-lambda.zip and
 #                 build/client (the same build's assets)
 #   RBACR_ROOT_LIST   root addresses/domains (default @nu01.com); passed on
 #                 every deploy, so the stack never keeps an old value
 #   RBACR_GOOGLE_CLIENT_ID, RBACR_GOOGLE_CLIENT_SECRET
-#                 required on the first deploy of a stage; afterwards, unset
+#                 required on the first deploy; afterwards, unset
 #                 ones keep their deployed values
 #   RBACR_GOOGLE_AUDIENCES  comma-separated Google OAuth client ids whose
 #                 users' ID tokens /api accepts (SPEC I1-I5); empty or unset
@@ -66,23 +63,27 @@ if [[ "$AWS_REGION" != us-east-1 ]]; then
   echo "error: deploy to us-east-1 (CloudFront certificates live there), not $AWS_REGION" >&2
   exit 2
 fi
-STAGE="${STAGE:-prod}"
-case "$STAGE" in
-  prod) STACK=rbacr; DOMAIN=rbacr.nu01.com; TENANCY=GA ;;
-  rc) STACK=rbacr-rc; DOMAIN=rc.rbacr.nu01.com; TENANCY=RC ;;
-  *) echo "error: STAGE must be prod or rc (got '$STAGE')" >&2; exit 2 ;;
-esac
+# Production is the only stage; refuse a leftover STAGE (the retired
+# release candidate's STAGE=rc) rather than deploy it to production.
+if [[ -n "${STAGE:-}" && "$STAGE" != prod ]]; then
+  echo "error: production is the only stage (got STAGE='$STAGE'); unset STAGE" >&2
+  exit 2
+fi
+STACK=rbacr
+DOMAIN=rbacr.nu01.com
+TENANCY=GA
+ENV_FILE=.env.prod
 ARTIFACTS_STACK=$STACK-artifacts
 TABLES_STACK=$STACK-tables
 # Cost-allocation tags; CloudFormation copies them to every taggable resource.
 TAGS=(project=rbacr "tenancy=$TENANCY")
 
 # Read KEY=value lines (not sourced, so nothing in it runs); the environment wins.
-if [[ -f ".env.$STAGE" ]]; then
+if [[ -f "$ENV_FILE" ]]; then
   while IFS='=' read -r key value; do
     [[ "$key" =~ ^(RBACR_[A-Z_]+|HEALTH_EMAILS)$ ]] || continue
     [[ -n "${!key:-}" ]] || export "$key=$value"
-  done < ".env.$STAGE"
+  done < "$ENV_FILE"
 fi
 
 if [[ "${TAG:-}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-.*)?$ ]]; then
@@ -99,7 +100,7 @@ if [[ -n "${tag_xy:-}" && "$tag_xy" != "$VERSION_X.$VERSION_Y" ]]; then
 fi
 # The deployed version: the tag when there is one (it names the release).
 RELEASE="${TAG:-$VERSION}"
-echo "==> deploying $RELEASE to https://$DOMAIN/ ($STAGE, $AWS_REGION)"
+echo "==> deploying $RELEASE to https://$DOMAIN/ ($AWS_REGION)"
 
 stack_output() { # stack_output <stack> <output key>
   aws cloudformation describe-stacks --stack-name "$1" \
@@ -114,7 +115,7 @@ stack_exists() {
 # used (infra/README.md, "Zone merge"). A different value replaces the
 # certificate.
 VALIDATION_ZONE_ID=Z04838091YTBIM6PNI1XK
-# This release deletes the stage's aliases from the subzone, so nu01.com must
+# This release deletes the aliases from the subzone, so nu01.com must
 # no longer delegate to it (round 1 of the zone merge, nu01 repository). The
 # 48 hours after round 1 can't be checked here: see infra/README.md.
 delegation="$(aws route53 list-resource-record-sets --hosted-zone-id "$VALIDATION_ZONE_ID" \
@@ -162,7 +163,7 @@ if [[ ! "${RBACR_CORS_ORIGINS:-}" =~ ^[A-Za-z0-9.:/,\ -]*$ ]]; then
 fi
 
 # The parameters: settings that are set override; unset secrets keep their
-# deployed values, but a stage's first deploy needs all of them.
+# deployed values, but the first deploy needs all of them.
 params=("DomainName=$DOMAIN" "ValidationZoneId=$VALIDATION_ZONE_ID" "Version=$RELEASE"
   "RootList=${RBACR_ROOT_LIST:-}"
   "GoogleAudiences=${RBACR_GOOGLE_AUDIENCES:-}" "CorsOrigins=${RBACR_CORS_ORIGINS:-}"
@@ -184,11 +185,11 @@ done
 params+=("HealthNotificationEmails=${HEALTH_EMAILS:-julio+health@nu01.com}")
 params+=("MaxConcurrency=${RBACR_MAX_CONCURRENCY:-30}")
 # The header value CloudFront sends and the app requires: a plain SSM String
-# (standard tier, free; see infra/app.yaml). A stage's first deploy creates
+# (standard tier, free; see infra/app.yaml). The first deploy creates
 # it; afterwards it must exist, because a new value would reach the Lambda
 # and CloudFront minutes apart and requests in between would get 403. Its
 # value is never printed.
-ORIGIN_SECRET_PARAM="/rbacr/$STAGE/origin-secret"
+ORIGIN_SECRET_PARAM=/rbacr/prod/origin-secret
 params+=("OriginSecretParameter=$ORIGIN_SECRET_PARAM")
 if ! aws ssm get-parameter --name "$ORIGIN_SECRET_PARAM" --query Parameter.Version --output text >/dev/null 2>&1; then
   if $first_deploy; then

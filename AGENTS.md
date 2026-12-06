@@ -62,9 +62,10 @@ Every behaviour change must update, in the same commit:
   universal `+page.ts` loads and `src/lib/vpi.ts`; don't add `+page.server.ts`
   loads or form actions, which would bypass that split.
 - Deployed to AWS (Lambda + CloudFront, CloudFormation in [infra/](rbacr-sls/infra/))
-  by [scripts/deploy.sh](rbacr-sls/scripts/deploy.sh), from the tag workflows in
-  [.github/workflows/](.github/workflows/). Release with
-  `scripts/release-rc.sh` / `scripts/release-ga.sh`; never push tags by hand.
+  by [scripts/deploy.sh](rbacr-sls/scripts/deploy.sh), from the tag workflow in
+  [.github/workflows/](.github/workflows/). Production (https://rbacr.nu01.com)
+  is the only stage; there is no release candidate. Release with
+  `scripts/release-ga.sh`; never push tags by hand.
 - Infra changes: run `cfn-lint infra/*.yaml` and
   `aws cloudformation validate-template`; workflow and script changes:
   `actionlint` and `shellcheck` (both run fine via Docker).
